@@ -7,10 +7,11 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
+import { useEffect } from "react";
 
 import appCss from "../styles.css?url";
 import { I18nProvider } from "@/lib/i18n";
-import { StoreProvider } from "@/lib/store";
+import { StoreProvider, useStore } from "@/lib/store";
 import { Toaster } from "@/components/ui/sonner";
 import { AppHeader } from "@/components/AppHeader";
 
@@ -112,6 +113,18 @@ function RootShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+function ThemeWrapper({ children }: { children: React.ReactNode }) {
+  const { user } = useStore();
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.remove("dark", "light");
+    root.classList.add(user.theme);
+  }, [user.theme]);
+
+  return <>{children}</>;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -119,13 +132,15 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <StoreProvider>
-          <div className="flex min-h-screen flex-col bg-background text-foreground">
-            <AppHeader />
-            <main className="flex-1">
-              <Outlet />
-            </main>
-          </div>
-          <Toaster />
+          <ThemeWrapper>
+            <div className="flex min-h-screen flex-col bg-background text-foreground">
+              <AppHeader />
+              <main className="flex-1">
+                <Outlet />
+              </main>
+            </div>
+            <Toaster />
+          </ThemeWrapper>
         </StoreProvider>
       </I18nProvider>
     </QueryClientProvider>

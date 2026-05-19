@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { toast } from "sonner";
 
 export type LevelStatus = "locked" | "unlocked" | "completed";
+export type Theme = "dark" | "light";
 
 export interface UserState {
   name: string;
@@ -9,9 +10,11 @@ export interface UserState {
   exp: number;
   studyMinutes: number; // today
   studyDate: string; // YYYY-MM-DD
+  totalStudyMinutes: number; // lifetime
   levelStatuses: LevelStatus[]; // 5 levels
   unitsCompleted: number[][]; // [level][unit] count of modules done (0-3)
   loggedIn: boolean;
+  theme: Theme;
 }
 
 const todayStr = () => new Date().toISOString().slice(0, 10);
@@ -25,6 +28,7 @@ const defaultState: UserState = {
   levelStatuses: ["unlocked", "locked", "locked", "locked", "locked"],
   unitsCompleted: Array.from({ length: 5 }, () => [0, 0, 0, 0, 0]),
   loggedIn: false,
+  theme: "dark",
 };
 
 interface StoreCtx {
@@ -36,6 +40,7 @@ interface StoreCtx {
   setLevelStatus: (idx: number, s: LevelStatus) => void;
   completeModule: (level: number, unit: number) => void;
   setPlacementLevel: (level: number) => void;
+  setTheme: (theme: Theme) => void;
 }
 
 const Ctx = createContext<StoreCtx | null>(null);
@@ -96,10 +101,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     arr[level] = "unlocked";
     persist({ ...user, levelStatuses: arr });
   };
+  const setTheme = (theme: Theme) => {
+    persist({ ...user, theme });
+  };
 
   return (
     <Ctx.Provider
-      value={{ user, login, logout, addExp, addStudyMinutes, setLevelStatus, completeModule, setPlacementLevel }}
+      value={{ user, login, logout, addExp, addStudyMinutes, setLevelStatus, completeModule, setPlacementLevel, setTheme }}
     >
       {children}
     </Ctx.Provider>

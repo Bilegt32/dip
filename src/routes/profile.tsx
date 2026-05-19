@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useStore } from "@/lib/store";
 import { useI18n } from "@/lib/i18n";
-import { Trophy, Sparkles } from "lucide-react";
+import { Trophy, Sparkles, Moon, Sun } from "lucide-react";
 
 export const Route = createFileRoute("/profile")({
   head: () => ({
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/profile")({
 });
 
 function ProfilePage() {
-  const { user } = useStore();
+  const { user, setTheme } = useStore();
   const { t, lang, setLang } = useI18n();
   const nav = useNavigate();
 
@@ -71,6 +71,30 @@ function ProfilePage() {
               <option value="en">English</option>
               <option value="mn">Монгол</option>
             </select>
+          </div>
+
+          <div className="mt-6">
+            <label className="text-xs uppercase tracking-widest text-muted-foreground">Theme</label>
+            <div className="mt-2 flex gap-2">
+              <button
+                onClick={() => setTheme("dark")}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-all ${
+                  user.theme === "dark" ? "border-primary bg-primary/20 text-primary" : "border-border/60 bg-muted/40 hover:border-primary/60"
+                }`}
+              >
+                <Moon className="h-4 w-4" />
+                Dark
+              </button>
+              <button
+                onClick={() => setTheme("light")}
+                className={`flex flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm transition-all ${
+                  user.theme === "light" ? "border-primary bg-primary/20 text-primary" : "border-border/60 bg-muted/40 hover:border-primary/60"
+                }`}
+              >
+                <Sun className="h-4 w-4" />
+                Light
+              </button>
+            </div>
           </div>
         </div>
 

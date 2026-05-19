@@ -11,7 +11,7 @@ export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
       { title: "Log in — Mongol English Spark" },
-      { name: "description", content: "Log in or sign up to begin your English learning journey." },
+      { name: "description", content: "Enkhee muu t1 sda." },
     ],
   }),
   component: LoginPage,
