@@ -78,10 +78,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Mongol English Spark — Learn English for Mongolian Students" },
-      { name: "description", content: "Cinematic English learning platform for Mongolian students: placement test, levels, grammar videos and arcade." },
+      {
+        name: "description",
+        content:
+          "Cinematic English learning platform for Mongolian students: placement test, levels, grammar videos and arcade.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "Mongol English Spark" },
-      { property: "og:description", content: "Learn English with placement test, video grammar, and gamified practice." },
+      {
+        property: "og:description",
+        content: "Learn English with placement test, video grammar, and gamified practice.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
       { name: "twitter:site", content: "@Lovable" },
@@ -125,6 +132,28 @@ function ThemeWrapper({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function StudyVisibilityTracker() {
+  const { user, addStudyMinutes } = useStore();
+
+  useEffect(() => {
+    if (!user.loggedIn || typeof document === "undefined") return;
+
+    let visibleSeconds = 0;
+    const tick = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      visibleSeconds += 1;
+      if (visibleSeconds >= 60) {
+        visibleSeconds = 0;
+        addStudyMinutes(1);
+      }
+    }, 1000);
+
+    return () => window.clearInterval(tick);
+  }, [addStudyMinutes, user.loggedIn]);
+
+  return null;
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
@@ -133,6 +162,7 @@ function RootComponent() {
       <I18nProvider>
         <StoreProvider>
           <ThemeWrapper>
+            <StudyVisibilityTracker />
             <div className="flex min-h-screen flex-col bg-background text-foreground">
               <AppHeader />
               <main className="flex-1">

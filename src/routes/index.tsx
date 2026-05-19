@@ -1,19 +1,38 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
-import { PLACEMENT_QUESTIONS, READING_PASSAGES, GRAMMAR_QUIZZES, VOCAB_POOL, shuffle } from "@/lib/content";
+import {
+  PLACEMENT_QUESTIONS,
+  READING_PASSAGES,
+  GRAMMAR_QUIZZES,
+  VOCAB_POOL,
+  ROADMAP_UNITS,
+  shuffle,
+} from "@/lib/content";
 import { QuizRunner } from "@/components/QuizRunner";
 import {
-  Sparkles, Lock, Check, Play, Pause, RotateCcw, ChevronDown, BookOpen, Brain, Trophy,
+  getPlacementLevel,
+} from "@/lib/progress";
+import {
+  Sparkles,
+  Lock,
+  Check,
+  ChevronDown,
+  BookOpen,
+  Brain,
+  Trophy,
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Home — Mongol English Spark" },
-      { name: "description", content: "Placement test, daily study tracker, and your English learning roadmap." },
+      {
+        name: "description",
+        content: "Placement test, daily study tracker, and your English learning roadmap.",
+      },
     ],
   }),
   component: HomePage,
@@ -22,7 +41,7 @@ export const Route = createFileRoute("/")({
 type ActiveModule = { level: number; unit: number; kind: "reading" | "grammar" | "vocab" } | null;
 
 function HomePage() {
-  const { user, addStudyMinutes, setPlacementLevel, completeModule, setLevelStatus, addExp } = useStore();
+  const { user, setPlacementLevel, completeModule, setLevelStatus } = useStore();
   const { t, lang } = useI18n();
   const nav = useNavigate();
 
@@ -30,43 +49,30 @@ function HomePage() {
     if (!user.loggedIn) nav({ to: "/login" });
   }, [user.loggedIn, nav]);
 
-  // Daily study stopwatch
-  const [running, setRunning] = useState(false);
-  const [seconds, setSeconds] = useState(0);
-  const ref = useRef<number | null>(null);
-  useEffect(() => {
-    if (!running) return;
-    ref.current = window.setInterval(() => {
-      setSeconds((s) => {
-        const nxt = s + 1;
-        if (nxt % 60 === 0) addStudyMinutes(1);
-        return nxt;
-      });
-    }, 1000);
-    return () => {
-      if (ref.current) window.clearInterval(ref.current);
-    };
-  }, [running, addStudyMinutes]);
-
   const [placementOpen, setPlacementOpen] = useState(false);
   const [openLevel, setOpenLevel] = useState<number | null>(0);
   const [active, setActive] = useState<ActiveModule>(null);
   const [levelTestFor, setLevelTestFor] = useState<number | null>(null);
+  const [result, setResult] = useState<{
+    title: string;
+    score?: number;
+    total?: number;
+    awardedExp: number;
+    message: string;
+  } | null>(null);
 
   if (!user.loggedIn) return null;
 
-  const fmt = (s: number) => {
-    const m = Math.floor(s / 60);
-    const sec = s % 60;
-    return `${m.toString().padStart(2, "0")}:${sec.toString().padStart(2, "0")}`;
-  };
+  
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 py-8 md:px-6">
       {/* Hero greeting */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-sm text-muted-foreground">{t("greeting")}, <span className="text-foreground font-semibold">{user.name}</span></p>
+          <p className="text-sm text-muted-foreground">
+            {t("greeting")}, <span className="text-foreground font-semibold">{user.name}</span>
+          </p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight md:text-4xl">{t("home")}</h1>
         </div>
         <div className="flex items-center gap-2 rounded-full border border-border/60 bg-card/60 px-4 py-2 text-sm">
@@ -94,21 +100,21 @@ function HomePage() {
         </button>
 
         <div className="rounded-3xl border border-border/60 bg-card p-6">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">{t("dailyStudy")}</p>
-          <p className="mt-2 font-mono text-4xl font-bold text-accent">{fmt(seconds)}</p>
-          <p className="text-xs text-muted-foreground">
-            {user.studyMinutes} {t("minutesToday")}
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">
+            {t("dailyStudy")}
           </p>
-          <div className="mt-4 flex gap-2">
-            <Button size="sm" variant={running ? "secondary" : "default"} onClick={() => setRunning((r) => !r)}>
-              {running ? <><Pause className="mr-1 h-3 w-3" />{t("pause")}</> : <><Play className="mr-1 h-3 w-3" />{t("start")}</>}
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => { setSeconds(0); setRunning(false); }}>
-              <RotateCcw className="mr-1 h-3 w-3" />{t("reset")}
-            </Button>
+          <p className="mt-2 text-4xl font-bold text-accent">{user.studyMinutes} min</p>
+          <p className="text-xs text-muted-foreground">{t("studyAuto")}</p>
+          <div className="mt-4 rounded-2xl border border-border/60 bg-background/40 p-3">
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">
+              {t("totalStudy")}
+            </p>
+            <p className="mt-1 text-2xl font-bold">{user.totalStudyMinutes} min</p>
           </div>
         </div>
       </div>
+
+     
 
       {/* Roadmap */}
       <section>
@@ -120,44 +126,81 @@ function HomePage() {
             const completedUnits = user.unitsCompleted[lvlIdx].filter((u) => u >= 3).length;
             const allDone = completedUnits === 5;
             return (
-              <div key={lvlIdx} className={`rounded-2xl border ${locked ? "border-border/40 opacity-60" : "border-border/60"} bg-card/80 transition-all`}>
+              <div
+                key={lvlIdx}
+                className={`rounded-2xl border ${locked ? "border-border/40 opacity-60" : "border-border/60"} bg-card/80 transition-all`}
+              >
                 <button
                   disabled={locked}
                   onClick={() => setOpenLevel(isOpen ? null : lvlIdx)}
                   className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
                 >
                   <div className="flex items-center gap-4">
-                    <div className={`grid h-12 w-12 place-items-center rounded-xl ${status === "completed" ? "bg-emerald-500/20 text-emerald-300" : status === "unlocked" ? "bg-[image:var(--gradient-hero)] text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
-                      {status === "locked" ? <Lock className="h-5 w-5" /> : status === "completed" ? <Check className="h-5 w-5" /> : <span className="font-bold">{lvlIdx + 1}</span>}
+                    <div
+                      className={`grid h-12 w-12 place-items-center rounded-xl ${status === "completed" ? "bg-emerald-500/20 text-emerald-300" : status === "unlocked" ? "bg-[image:var(--gradient-hero)] text-primary-foreground" : "bg-muted text-muted-foreground"}`}
+                    >
+                      {status === "locked" ? (
+                        <Lock className="h-5 w-5" />
+                      ) : status === "completed" ? (
+                        <Check className="h-5 w-5" />
+                      ) : (
+                        <span className="font-bold">{lvlIdx + 1}</span>
+                      )}
                     </div>
                     <div>
-                      <p className="font-semibold">{t("level")} {lvlIdx + 1}</p>
+                      <p className="font-semibold">
+                        {t("level")} {lvlIdx + 1}
+                      </p>
                       <p className="text-xs text-muted-foreground">
-                        {completedUnits}/5 {t("unit")} · {status === "locked" ? t("locked") : status === "completed" ? t("completed") : t("unlocked")}
+                        {completedUnits}/5 {t("unit")} ·{" "}
+                        {status === "locked"
+                          ? t("locked")
+                          : status === "completed"
+                            ? t("completed")
+                            : t("unlocked")}
                       </p>
                     </div>
                   </div>
-                  {!locked && <ChevronDown className={`h-4 w-4 transition ${isOpen ? "rotate-180" : ""}`} />}
+                  {!locked && (
+                    <ChevronDown className={`h-4 w-4 transition ${isOpen ? "rotate-180" : ""}`} />
+                  )}
                 </button>
                 {isOpen && !locked && (
                   <div className="border-t border-border/60 px-5 py-4 space-y-3">
                     {[0, 1, 2, 3, 4].map((unitIdx) => {
                       const done = user.unitsCompleted[lvlIdx][unitIdx];
+                      const unit = ROADMAP_UNITS[lvlIdx]?.[unitIdx];
                       return (
-                        <div key={unitIdx} className="rounded-xl border border-border/40 bg-background/40 p-3">
+                        <div
+                          key={unitIdx}
+                          className="rounded-xl border border-border/40 bg-background/40 p-3"
+                        >
                           <div className="mb-2 flex items-center justify-between">
-                            <p className="text-sm font-semibold">{t("unit")} {unitIdx + 1}</p>
+                            <div>
+                              <p className="text-sm font-semibold">
+                                {t("unit")} {unitIdx + 1}: {unit?.title}
+                              </p>
+                              <p className="mt-1 text-xs text-muted-foreground">{unit?.goal}</p>
+                            </div>
                             <span className="text-xs text-muted-foreground">{done}/3</span>
                           </div>
                           <div className="grid grid-cols-3 gap-2">
                             {(["reading", "grammar", "vocab"] as const).map((k, ki) => {
-                              const Icon = k === "reading" ? BookOpen : k === "grammar" ? Brain : Sparkles;
-                              const label = k === "reading" ? t("reading") : k === "grammar" ? t("grammar") : t("vocabulary");
+                              const Icon =
+                                k === "reading" ? BookOpen : k === "grammar" ? Brain : Sparkles;
+                              const label =
+                                k === "reading"
+                                  ? t("reading")
+                                  : k === "grammar"
+                                    ? t("grammar")
+                                    : t("vocabulary");
                               const isDone = ki < done;
                               return (
                                 <button
                                   key={k}
-                                  onClick={() => setActive({ level: lvlIdx, unit: unitIdx, kind: k })}
+                                  onClick={() =>
+                                    setActive({ level: lvlIdx, unit: unitIdx, kind: k })
+                                  }
                                   className={`flex flex-col items-center gap-1 rounded-lg border px-2 py-3 text-xs transition-all ${isDone ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : "border-border/50 hover:border-primary/60 hover:bg-primary/5"}`}
                                 >
                                   <Icon className="h-4 w-4" />
@@ -190,24 +233,49 @@ function HomePage() {
           <QuizRunner
             pool={PLACEMENT_QUESTIONS}
             count={12}
-            onDone={(score) => {
-              const level = Math.min(4, Math.max(0, Math.floor(score / 3) - 1 + 1));
+            onDone={(score, total) => {
+              const level = getPlacementLevel(score, total);
               setPlacementLevel(level);
               setPlacementOpen(false);
+              setResult({
+                title: t("placementTest"),
+                score,
+                total,
+                awardedExp: 0,
+                message:
+                  lang === "en"
+                    ? `Your roadmap now starts at Level ${level + 1}.`
+                    : `Таны сургалтын зам ${level + 1}-р түвшнээс эхэлнэ.`,
+              });
             }}
           />
           <p className="mt-3 text-center text-xs text-muted-foreground">
-            {t("tip")}: {lang === "en" ? "Your score determines your starting level." : "Таны оноо эхлэх түвшинг тогтооно."}
+            {t("tip")}:{" "}
+            {lang === "en"
+              ? "Your score determines your starting level."
+              : "Таны оноо эхлэх түвшинг тогтооно."}
           </p>
         </Modal>
       )}
 
       {active && (
-        <Modal onClose={() => setActive(null)} title={`${t("level")} ${active.level + 1} · ${t("unit")} ${active.unit + 1}`}>
+        <Modal
+          onClose={() => setActive(null)}
+          title={`${t("level")} ${active.level + 1} · ${t("unit")} ${active.unit + 1}`}
+        >
           <ModuleRunner
+            level={active.level}
+            unit={active.unit}
             kind={active.kind}
-            onComplete={() => {
-              completeModule(active.level, active.unit);
+            onComplete={(score, total) => {
+              const { awardedExp } = completeModule(active.level, active.unit);
+              setResult({
+                title: `${t("level")} ${active.level + 1} · ${t("unit")} ${active.unit + 1}`,
+                score,
+                total,
+                awardedExp,
+                message: awardedExp > 0 ? t("moduleCompleted") : t("moduleAlreadyCompleted"),
+              });
               setActive(null);
             }}
           />
@@ -215,18 +283,40 @@ function HomePage() {
       )}
 
       {levelTestFor !== null && (
-        <Modal onClose={() => setLevelTestFor(null)} title={`${t("levelTest")} — ${t("level")} ${levelTestFor + 1}`}>
+        <Modal
+          onClose={() => setLevelTestFor(null)}
+          title={`${t("levelTest")} — ${t("level")} ${levelTestFor + 1}`}
+        >
           <QuizRunner
             pool={shuffle(Object.values(GRAMMAR_QUIZZES).flat()).slice(0, 10)}
             count={10}
             onDone={(score, total) => {
               const pass = score / total >= 0.7;
+              let awardedExp = 0;
               if (pass) {
-                setLevelStatus(levelTestFor, "completed");
-                addExp(50);
+                awardedExp = setLevelStatus(levelTestFor, "completed").awardedExp;
               }
+              setResult({
+                title: `${t("levelTest")} · ${t("level")} ${levelTestFor + 1}`,
+                score,
+                total,
+                awardedExp,
+                message: pass ? t("passed") : t("failed"),
+              });
               setLevelTestFor(null);
             }}
+          />
+        </Modal>
+      )}
+
+      {result && (
+        <Modal onClose={() => setResult(null)} title={result.title}>
+          <CompletionResult
+            score={result.score}
+            total={result.total}
+            awardedExp={result.awardedExp}
+            message={result.message}
+            onClose={() => setResult(null)}
           />
         </Modal>
       )}
@@ -234,13 +324,29 @@ function HomePage() {
   );
 }
 
-function Modal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
+function Modal({
+  title,
+  children,
+  onClose,
+}: {
+  title: string;
+  children: React.ReactNode;
+  onClose: () => void;
+}) {
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-background/80 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-2xl rounded-3xl border border-border/60 bg-card p-6 shadow-[var(--shadow-glow)]" onClick={(e) => e.stopPropagation()}>
+    <div
+      className="fixed inset-0 z-50 grid place-items-center bg-background/80 p-4 backdrop-blur-sm"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-2xl rounded-3xl border border-border/60 bg-card p-6 shadow-[var(--shadow-glow)]"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="mb-4 flex items-center justify-between">
           <h3 className="font-bold">{title}</h3>
-          <button className="text-muted-foreground hover:text-foreground" onClick={onClose}>✕</button>
+          <button className="text-muted-foreground hover:text-foreground" onClick={onClose}>
+            ✕
+          </button>
         </div>
         {children}
       </div>
@@ -248,12 +354,91 @@ function Modal({ title, children, onClose }: { title: string; children: React.Re
   );
 }
 
-function ModuleRunner({ kind, onComplete }: { kind: "reading" | "grammar" | "vocab"; onComplete: () => void }) {
+function StatCard({
+  icon: Icon,
+  label,
+  value,
+  wide = false,
+}: {
+  icon: typeof Trophy;
+  label: string;
+  value: string;
+  wide?: boolean;
+}) {
+  return (
+    <div
+      className={`rounded-2xl border border-border/60 bg-card p-4 ${wide ? "md:col-span-2" : ""}`}
+    >
+      <div className="mb-3 flex items-center gap-2 text-xs uppercase tracking-widest text-muted-foreground">
+        <Icon className="h-4 w-4 text-accent" />
+        {label}
+      </div>
+      <p className="text-lg font-bold leading-snug">{value}</p>
+    </div>
+  );
+}
+
+function CompletionResult({
+  score,
+  total,
+  awardedExp,
+  message,
+  onClose,
+}: {
+  score?: number;
+  total?: number;
+  awardedExp: number;
+  message: string;
+  onClose: () => void;
+}) {
   const { t } = useI18n();
+
+  return (
+    <div className="space-y-5 text-center">
+      {score !== undefined && total !== undefined && (
+        <div>
+          <p className="text-xs uppercase tracking-widest text-muted-foreground">
+            {t("testScore")}
+          </p>
+          <p className="mt-2 text-5xl font-bold text-primary">
+            {score}/{total}
+          </p>
+        </div>
+      )}
+      <p className="text-sm text-muted-foreground">{message}</p>
+      <div className="rounded-2xl border border-border/60 bg-background/40 p-4">
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">{t("expEarned")}</p>
+        <p className="mt-1 text-3xl font-bold text-amber">+{awardedExp}</p>
+      </div>
+      <Button onClick={onClose}>{t("continue")}</Button>
+    </div>
+  );
+}
+
+function ModuleRunner({
+  level,
+  unit,
+  kind,
+  onComplete,
+}: {
+  level: number;
+  unit: number;
+  kind: "reading" | "grammar" | "vocab";
+  onComplete: (score: number, total: number) => void;
+}) {
+  const { t } = useI18n();
+  const roadmapUnit = ROADMAP_UNITS[level]?.[unit];
   if (kind === "reading") {
     const passage = shuffle(READING_PASSAGES)[0];
     return (
       <div className="space-y-4">
+        {roadmapUnit && (
+          <LessonIntro
+            title={roadmapUnit.title}
+            goal={roadmapUnit.goal}
+            detail={`Reading focus: ${roadmapUnit.readingTheme}`}
+          />
+        )}
         <div className="rounded-xl border border-border/60 bg-background/40 p-4">
           <h4 className="mb-2 font-semibold text-accent">{passage.title}</h4>
           <p className="text-sm leading-relaxed text-muted-foreground">{passage.text}</p>
@@ -263,15 +448,55 @@ function ModuleRunner({ kind, onComplete }: { kind: "reading" | "grammar" | "voc
     );
   }
   if (kind === "grammar") {
-    const pool = shuffle(Object.values(GRAMMAR_QUIZZES).flat()).slice(0, 12);
-    return <QuizRunner pool={pool} count={5} onDone={onComplete} />;
+    const topic = roadmapUnit?.grammarTopic;
+    const pool = topic ? GRAMMAR_QUIZZES[topic] : shuffle(Object.values(GRAMMAR_QUIZZES).flat());
+    return (
+      <div className="space-y-4">
+        {roadmapUnit && (
+          <LessonIntro
+            title={roadmapUnit.title}
+            goal={roadmapUnit.goal}
+            detail={`Grammar focus: ${roadmapUnit.grammarTopic}`}
+          />
+        )}
+        <QuizRunner pool={pool.slice(0, 12)} count={5} onDone={onComplete} />
+      </div>
+    );
   }
   // vocab matching
   const items = shuffle(VOCAB_POOL).slice(0, 5);
   const pool = items.map((it) => {
-    const others = shuffle(VOCAB_POOL.filter((v) => v.word !== it.word)).slice(0, 3).map((v) => v.def);
+    const others = shuffle(VOCAB_POOL.filter((v) => v.word !== it.word))
+      .slice(0, 3)
+      .map((v) => v.def);
     const options = shuffle([it.def, ...others]);
-    return { q: `"${it.word}" — ${t("vocabulary")}`, options, answer: options.indexOf(it.def) };
+    return {
+      q: `"${it.word}" - ${t("vocabulary")}`,
+      options,
+      answer: options.indexOf(it.def),
+      explanation: `"${it.word}" means "${it.def}".`,
+    };
   });
-  return <QuizRunner pool={pool} count={5} onDone={onComplete} />;
+  return (
+    <div className="space-y-4">
+      {roadmapUnit && (
+        <LessonIntro
+          title={roadmapUnit.title}
+          goal={roadmapUnit.goal}
+          detail={`Vocabulary focus: ${roadmapUnit.vocabularyTheme}`}
+        />
+      )}
+      <QuizRunner pool={pool} count={5} onDone={onComplete} />
+    </div>
+  );
+}
+
+function LessonIntro({ title, goal, detail }: { title: string; goal: string; detail: string }) {
+  return (
+    <div className="rounded-xl border border-border/60 bg-background/40 p-4">
+      <p className="text-xs uppercase tracking-widest text-muted-foreground">{detail}</p>
+      <h4 className="mt-2 font-semibold text-accent">{title}</h4>
+      <p className="mt-1 text-sm text-muted-foreground">{goal}</p>
+    </div>
+  );
 }

@@ -19,7 +19,10 @@ const dict = {
   arcade: { en: "Arcade", mn: "Тоглоом" },
   account: { en: "Account", mn: "Бүртгэл" },
   placementTest: { en: "English Placement Test", mn: "Англи хэлний түвшин тогтоох сорил" },
-  placementDesc: { en: "Take a 12-question diagnostic to find your level", mn: "12 асуултаар түвшингээ тогтоо" },
+  placementDesc: {
+    en: "Take a 12-question diagnostic to find your level",
+    mn: "12 асуултаар түвшингээ тогтоо",
+  },
   startTest: { en: "Start Test", mn: "Сорил эхлүүлэх" },
   dailyStudy: { en: "Daily Study Time", mn: "Өдрийн суралцсан хугацаа" },
   minutesToday: { en: "minutes today", mn: "минут өнөөдөр" },
@@ -52,7 +55,10 @@ const dict = {
   wordScramble: { en: "Word Scramble", mn: "Үг эмхэтгэгч" },
   wordPuzzle: { en: "Word Puzzle", mn: "Үг таавар" },
   syntaxBlaster: { en: "Syntax Blaster", mn: "Дүрмийн сорил" },
-  scrambleDesc: { en: "Drag words to form a correct sentence", mn: "Үгсийг чирж зөв өгүүлбэр зохио" },
+  scrambleDesc: {
+    en: "Drag words to form a correct sentence",
+    mn: "Үгсийг чирж зөв өгүүлбэр зохио",
+  },
   puzzleDesc: { en: "Match words with their definitions", mn: "Үгийг тодорхойлолттой нь тааруул" },
   blasterDesc: { en: "Fast-paced grammar correction", mn: "Хурдан дүрмийн засалт" },
   play: { en: "Play", mn: "Тоглох" },
@@ -63,6 +69,26 @@ const dict = {
   of: { en: "of", mn: "/" },
   passed: { en: "Passed! Next level unlocked.", mn: "Тэнцлээ! Дараагийн түвшин нээгдлээ." },
   failed: { en: "Not quite. Practice more and retry.", mn: "Тэнцсэнгүй. Дахин оролдоорой." },
+  moduleCompleted: {
+    en: "Nice work. This module is now saved to your roadmap.",
+    mn: "Сайн байна. Энэ хэсэг таны сургалтын замд хадгалагдлаа.",
+  },
+  moduleAlreadyCompleted: {
+    en: "You already completed this module, so no extra EXP was added.",
+    mn: "Та энэ хэсгийг өмнө нь дуусгасан тул нэмэлт оноо нэмэгдсэнгүй.",
+  },
+  expEarned: { en: "EXP earned", mn: "Авсан оноо" },
+  yourAnswer: { en: "Your answer", mn: "Таны хариулт" },
+  correctAnswer: { en: "Correct answer", mn: "Зөв хариулт" },
+  currentLevel: { en: "Current level", mn: "Одоогийн түвшин" },
+  completedModules: { en: "Completed modules", mn: "Дууссан хэсгүүд" },
+  totalStudy: { en: "Total study time", mn: "Нийт сурсан хугацаа" },
+  nextLesson: { en: "Next lesson", mn: "Дараагийн хичээл" },
+  achievements: { en: "Achievements", mn: "Амжилтууд" },
+  studyAuto: {
+    en: "Study time is tracked automatically while this app is visible.",
+    mn: "Апп дэлгэц дээр харагдаж байх үед суралцах хугацаа автоматаар тоологдоно.",
+  },
   greeting: { en: "Hi", mn: "Сайн уу" },
   tip: { en: "Tip", mn: "Зөвлөгөө" },
   back: { en: "Back", mn: "Буцах" },
@@ -83,7 +109,8 @@ const Ctx = createContext<I18nCtx | null>(null);
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
   useEffect(() => {
-    const s = typeof window !== "undefined" ? (localStorage.getItem("mes_lang") as Lang | null) : null;
+    const s =
+      typeof window !== "undefined" ? (localStorage.getItem("mes_lang") as Lang | null) : null;
     if (s) setLangState(s);
   }, []);
   const setLang = (l: Lang) => {
