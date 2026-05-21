@@ -83,33 +83,43 @@ function HomePage() {
       </div>
 
       {/* Placement banner + study tracker */}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid gap-4 md:grid-cols-2">
         <button
           onClick={() => setPlacementOpen(true)}
-          className="group relative col-span-2 overflow-hidden rounded-3xl border border-border/60 bg-[image:var(--gradient-hero)] p-6 text-left shadow-[var(--shadow-glow)] transition-transform hover:scale-[1.01]"
+          className="group relative overflow-hidden rounded-2xl border border-border/60 bg-[image:var(--gradient-hero)] p-5 text-left shadow-[var(--shadow-glow)] transition-transform hover:scale-[1.01]"
         >
-          <div className="absolute -right-6 -top-6 h-32 w-32 rounded-full bg-white/10 blur-2xl" />
-          <Sparkles className="h-6 w-6 text-primary-foreground" />
-          <h2 className="mt-3 text-2xl font-bold text-primary-foreground md:text-3xl">
-            {t("placementTest")}
-          </h2>
-          <p className="mt-2 max-w-md text-sm text-primary-foreground/80">{t("placementDesc")}</p>
-          <span className="mt-4 inline-flex items-center gap-2 rounded-full bg-background/20 px-3 py-1 text-xs font-semibold text-primary-foreground backdrop-blur">
-            {t("startTest")} →
-          </span>
+          <div className="absolute -right-6 -top-8 h-28 w-28 rounded-full bg-white/10 blur-2xl" />
+          <div className="relative flex h-full items-center justify-between gap-4">
+            <div>
+              <div className="mb-3 flex items-center gap-2 text-primary-foreground">
+                <Sparkles className="h-5 w-5" />
+                <h2 className="text-xl font-bold">{t("placementTest")}</h2>
+              </div>
+              <p className="max-w-md text-sm leading-5 text-primary-foreground/80">
+                {t("placementDesc")}
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-background/20 px-3 py-1 text-xs font-semibold text-primary-foreground backdrop-blur">
+              {t("startTest")} →
+            </span>
+          </div>
         </button>
 
-        <div className="rounded-3xl border border-border/60 bg-card p-6">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">
-            {t("dailyStudy")}
-          </p>
-          <p className="mt-2 text-4xl font-bold text-accent">{user.studyMinutes} min</p>
-          <p className="text-xs text-muted-foreground">{t("studyAuto")}</p>
-          <div className="mt-4 rounded-2xl border border-border/60 bg-background/40 p-3">
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">
-              {t("totalStudy")}
-            </p>
-            <p className="mt-1 text-2xl font-bold">{user.totalStudyMinutes} min</p>
+        <div className="rounded-2xl border border-border/60 bg-card p-5">
+          <div className="flex h-full items-center justify-between gap-4">
+            <div>
+              <p className="text-xs uppercase tracking-widest text-muted-foreground">
+                {t("dailyStudy")}
+              </p>
+              <p className="mt-2 text-3xl font-bold text-accent">{user.studyMinutes} min</p>
+              <p className="mt-1 text-xs text-muted-foreground">{t("studyAuto")}</p>
+            </div>
+            <div className="min-w-28 rounded-xl border border-border/60 bg-background/40 p-3 text-right">
+              <p className="text-xs uppercase tracking-widest text-muted-foreground">
+                {t("totalStudy")}
+              </p>
+              <p className="mt-1 text-xl font-bold">{user.totalStudyMinutes} min</p>
+            </div>
           </div>
         </div>
       </div>

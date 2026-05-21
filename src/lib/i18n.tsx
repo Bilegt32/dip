@@ -86,7 +86,7 @@ const dict = {
   nextLesson: { en: "Next lesson", mn: "Дараагийн хичээл" },
   achievements: { en: "Achievements", mn: "Амжилтууд" },
   studyAuto: {
-    en: "Study time is tracked automatically while this app is visible.",
+    en: "Study time is tracked automatically while this app is on display.",
     mn: "Апп дэлгэц дээр харагдаж байх үед суралцах хугацаа автоматаар тоологдоно.",
   },
   greeting: { en: "Hi", mn: "Сайн уу" },
