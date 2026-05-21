@@ -339,16 +339,16 @@ function Modal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl rounded-3xl border border-border/60 bg-card p-6 shadow-[var(--shadow-glow)]"
+        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-border/60 bg-card p-6 shadow-[var(--shadow-glow)]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex shrink-0 items-center justify-between">
           <h3 className="font-bold">{title}</h3>
           <button className="text-muted-foreground hover:text-foreground" onClick={onClose}>
             ✕
           </button>
         </div>
-        {children}
+        <div className="min-h-0 overflow-y-auto pr-1">{children}</div>
       </div>
     </div>
   );
